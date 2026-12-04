@@ -19,6 +19,37 @@ var uuid = require('uuid');
 const Op = Sequelize.Op;
 const MeterQueue = require('../../myplugins/meterCommandQueue');
 const SplitterControl = require('../../myplugins/splitterControl');
+const Pagination = require('../../myplugins/pagination');
+
+// Filters shared by the admin device list and search: merchant_id, block_id, device_type.
+function adminDeviceFilters(query){
+    const where = {};
+    if(query.merchant_id){ where.merchant_id = query.merchant_id; }
+    if(query.block_id){ where.block_id = query.block_id; }
+    if(query.device_type){ where.device_type = query.device_type; }
+    return where;
+}
+
+function sendDevicePage(res, result){
+    res.setHeader('Content-type','application/json');
+    res.status(200).send(JSON.stringify({
+        success:true,
+        message:'successfull',
+        data:result.rows,
+        pagination:result.pagination
+    }));
+}
+
+function sendDeviceListError(res, err){
+    console.log(err);
+    res.setHeader('Content-type','application/json');
+    res.status(400).send(JSON.stringify({
+        success:false,
+        message:'Error reading devices',
+        data:[]
+    }));
+}
+
 
 // Kike cooking start time: one minute from now, as "YYYY-MM-DD HH:MM:SS".
 // (The old code added 1 to the minute field, which gave ":60" at the top of the hour.)
@@ -1004,47 +1035,20 @@ module.exports = {
 
 
 
+     // GET /device/read?merchant_id=&block_id=&device_type=&page=&limit=
+     // Without page/limit every matching device is returned (old behaviour).
      read: (req,res,next)=>{
-     	let myReq = req.query;
-        let options;
-
-        if(myReq.merchant_id){
-            options = {
-                where:{
-                  merchant_id: myReq.merchant_id
-                }
-            };
-        }
-
-        if(myReq.block_id){
-            options = {
-                where:{
-                  block_id: myReq.block_id
-                }
-            };
-        }
-
-        Device.findAll(options).then(myDevices=>{
-            res.setHeader('Content-type','application/json');
-            res.status(200).send(JSON.stringify({
-                success:true,
-                message:'successfull',
-                data:myDevices
-            }));
-         }).catch(err=>{
-            console.log(err);
-            res.setHeader('Content-type','application/json');
-            res.status(400).send(JSON.stringify({
-                success:false,
-                message:'Error addind device',
-                data:err
-            }));
-         })
-         
+        const myReq = req.query;
+        Pagination.findPage(Device, {
+            where: adminDeviceFilters(myReq),
+            order: [['id','ASC']]
+        }, myReq)
+        .then(result=>sendDevicePage(res, result))
+        .catch(err=>sendDeviceListError(res, err));
      },
-     
-     
-     
+
+
+
      refillGas:  (req,res,next)=>{
      	let myReq;
         myReq = req.body;
@@ -1185,7 +1189,8 @@ module.exports = {
                    imei: myReq.imei
                 },
                 include:[{model:Block,'as':'block'}],
-                raw:true
+                raw:true,
+                nest:true   // without this the block comes back as flat "block.x" keys and myDevice.block is undefined
              }).then(myDevice=>{
                  if(myDevice){
                      
@@ -1247,33 +1252,21 @@ module.exports = {
 
 
 
+     // GET /device/search?q=&imei=&merchant_id=&block_id=&device_type=&page=&limit=
+     // q (or imei) matches part of the IMEI. Without page/limit every match is returned.
      search: (req,res,next)=>{
-        let myReq;
-        myReq = req.query;
-
-        Device.findAll({
-            where:{
-             imei: {
-              [Op.like]: '%'+myReq.imei+'%'
-             }
-            }
-         }).then(myDevice=>{
-             res.setHeader('Content-type','application/json');
-             res.status(200).send(JSON.stringify({
-                 success:true,
-                 message:'successfull',
-                 data:myDevice
-             }));
-         }).catch(err=>{
-             console.log(err);
-             res.setHeader('Content-type','application/json');
-             res.status(400).send(JSON.stringify({
-                 success:false,
-                 message:'Error addind device',
-                 data:err
-             }));
-         })
-         
+        const myReq = req.query;
+        const where = adminDeviceFilters(myReq);
+        const term = (myReq.q != null ? myReq.q : myReq.imei);
+        if(term != null && String(term).trim() !== ''){
+            where.imei = { [Op.like]: Pagination.likeTerm(String(term).trim()) };
+        }
+        Pagination.findPage(Device, {
+            where: where,
+            order: [['id','ASC']]
+        }, myReq)
+        .then(result=>sendDevicePage(res, result))
+        .catch(err=>sendDeviceListError(res, err));
      },
 
 
