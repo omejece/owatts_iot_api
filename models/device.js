@@ -2,6 +2,13 @@
 const {
   Model
 } = require('sequelize');
+// A JSON column can be missing (a partial Device.update builds an instance without it) or hold
+// text that isn't JSON; return it as it is instead of throwing.
+function parseJsonColumn(raw) {
+  if (raw == null || typeof raw !== 'string') return raw;
+  try { return JSON.parse(raw); } catch (e) { return raw; }
+}
+
 module.exports = (sequelize, DataTypes) => {
   class device extends Model {
     /**
@@ -26,8 +33,7 @@ module.exports = (sequelize, DataTypes) => {
     data: {
       type: DataTypes.STRING,
       get(value) {
-         const rawValue = this.getDataValue('data');
-         return JSON.parse(rawValue);
+         return parseJsonColumn(this.getDataValue('data'));
       },
       set(value) {
         this.setDataValue('data',JSON.stringify(value));
@@ -36,8 +42,7 @@ module.exports = (sequelize, DataTypes) => {
     settings: {
       type: DataTypes.STRING,
       get(value) {
-         const rawValue = this.getDataValue('settings');
-         return JSON.parse(rawValue);
+         return parseJsonColumn(this.getDataValue('settings'));
       },
       set(value) {
           this.setDataValue('settings',JSON.stringify(value));
@@ -46,8 +51,7 @@ module.exports = (sequelize, DataTypes) => {
     flags: {
       type: DataTypes.STRING,
       get(value) {
-         const rawValue = this.getDataValue('flags');
-         return JSON.parse(rawValue);
+         return parseJsonColumn(this.getDataValue('flags'));
       },
       set(value) {
           this.setDataValue('flags',JSON.stringify(value));
