@@ -717,8 +717,7 @@ module.exports = {
                                       },
                                       {
                                         where:{
-                                           imei: myReq.imei,
-                                           merchant_id: myReq.merchant
+                                           id: myDevice.id
                                         }
                                       }
                                     ).then(myDevice=>{
@@ -733,7 +732,7 @@ module.exports = {
                                          res.setHeader('Content-type','application/json');
                                          res.status(400).send(JSON.stringify({
                                              success:false,
-                                             message:'Invalid device',
+                                             message:'Could not update device',
                                              data:{}
                                          }));   
                                     })
@@ -757,8 +756,7 @@ module.exports = {
                                       },
                                       {
                                         where:{
-                                           imei: myReq.imei,
-                                           merchant_id: myReq.merchant
+                                           id: myDevice.id
                                         }
                                       }
                                     ).then(myDevice=>{
@@ -772,7 +770,7 @@ module.exports = {
                                          res.setHeader('Content-type','application/json');
                                          res.status(400).send(JSON.stringify({
                                              success:false,
-                                             message:'Invalid device',
+                                             message:'Could not update device',
                                              data:{}
                                          }));   
                                     })
@@ -788,8 +786,7 @@ module.exports = {
                                       },
                                       {
                                         where:{
-                                           imei: myReq.imei,
-                                           merchant_id: myReq.merchant
+                                           id: myDevice.id
                                         }
                                       }
                                     ).then(myDevice=>{
@@ -803,7 +800,7 @@ module.exports = {
                                          res.setHeader('Content-type','application/json');
                                          res.status(400).send(JSON.stringify({
                                              success:false,
-                                             message:'Invalid device',
+                                             message:'Could not update device',
                                              data:{}
                                          }));   
                                     })
@@ -819,8 +816,7 @@ module.exports = {
                                       },
                                       {
                                         where:{
-                                           imei: myReq.imei,
-                                           merchant_id: myReq.merchant
+                                           id: myDevice.id
                                         }
                                       }
                                     ).then(myDevice=>{
@@ -835,7 +831,7 @@ module.exports = {
                                          res.setHeader('Content-type','application/json');
                                          res.status(400).send(JSON.stringify({
                                              success:false,
-                                             message:'Invalid device',
+                                             message:'Could not update device',
                                              data:{}
                                          }));   
                                     })
@@ -860,8 +856,7 @@ module.exports = {
                                       },
                                       {
                                         where:{
-                                           imei: myReq.imei,
-                                           merchant_id: myReq.merchant
+                                           id: myDevice.id
                                         }
                                       }
                                     ).then(myDevice=>{
@@ -876,7 +871,7 @@ module.exports = {
                                          res.setHeader('Content-type','application/json');
                                          res.status(400).send(JSON.stringify({
                                              success:false,
-                                             message:'Invalid device',
+                                             message:'Could not update device',
                                              data:{}
                                          }));   
                                     })
@@ -898,8 +893,7 @@ module.exports = {
                                       },
                                       {
                                         where:{
-                                           imei: myReq.imei,
-                                           merchant_id: myReq.merchant
+                                           id: myDevice.id
                                         }
                                       }
                                     ).then(myDevice=>{
@@ -913,7 +907,7 @@ module.exports = {
                                          res.setHeader('Content-type','application/json');
                                          res.status(400).send(JSON.stringify({
                                              success:false,
-                                             message:'Invalid device',
+                                             message:'Could not update device',
                                              data:{}
                                          }));   
                                     })
@@ -935,8 +929,7 @@ module.exports = {
                                       },
                                       {
                                         where:{
-                                           imei: myReq.imei,
-                                           merchant_id: myReq.merchant
+                                           id: myDevice.id
                                         }
                                       }
                                     ).then(myDevice=>{
@@ -950,11 +943,19 @@ module.exports = {
                                          res.setHeader('Content-type','application/json');
                                          res.status(400).send(JSON.stringify({
                                              success:false,
-                                             message:'Invalid device',
+                                             message:'Could not update device',
                                              data:{}
                                          }));   
                                     })
                                     
+                                }
+                                else{
+                                    res.setHeader('Content-type','application/json');
+                                    res.status(400).send(JSON.stringify({
+                                        success:false,
+                                        message:'Unsupported device type ' + devList.device_type,
+                                        data:{}
+                                    }));
                                 }
 
                             }
@@ -962,7 +963,7 @@ module.exports = {
                                 res.setHeader('Content-type','application/json');
                                 res.status(400).send(JSON.stringify({
                                     success:false,
-                                    message:'Invalid device',
+                                    message:'Device has not been added yet (no device with this imei)',
                                     data:{}
                                 }));
                             }
@@ -982,7 +983,7 @@ module.exports = {
                          res.setHeader('Content-type','application/json');
                          res.status(400).send(JSON.stringify({
                              success:false,
-                             message:'Invalid block',
+                             message:'Invalid block (no block with this block_reference)',
                              data:""
                          }));
                     }
@@ -1000,7 +1001,7 @@ module.exports = {
                  res.setHeader('Content-type','application/json');
                  res.status(400).send(JSON.stringify({
                      success:false,
-                     message:'Invalid device',
+                     message:'IMEI is not in the device list',
                      data:{}
                  }));   
             }
