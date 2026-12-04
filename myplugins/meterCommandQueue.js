@@ -74,8 +74,52 @@ async function queueRelay({ imei, state, source, requestedBy, ttlMs }){
     return command;
 }
 
+var STATUS_TEXT = {
+    pending: 'waiting to be sent to the meter',
+    sent: 'sent, waiting for the meter to reply',
+    acked: 'meter confirmed the change',
+    superseded: 'replaced by a newer command before it was sent',
+    expired: 'not delivered before it expired',
+    failed: 'not delivered',
+};
+
+function describeCommand(row){
+    var payload = row.payload || {};
+    var state = Number(payload.state);
+    return {
+        id: row.id,
+        command: row.command,
+        action: row.command === 'relay' ? (state === RELAY_ON ? 'ON' : 'OFF') : row.command,
+        status: row.status,
+        status_text: STATUS_TEXT[row.status] || row.status,
+        done: row.status === 'acked',
+        in_progress: row.status === 'pending' || row.status === 'sent',
+        attempts: row.attempts,
+        source: row.source,
+        error: row.error || null,
+        created_at: row.createdAt,
+        last_sent_at: row.last_sent_at,
+        acked_at: row.acked_at,
+        expires_at: row.expires_at,
+    };
+}
+
+// The latest commands for a meter, newest first, for showing in device detail.
+// Resolves to { latest, recent } (latest is null when none was ever queued).
+async function commandStatus(imei, limit){
+    var rows = await MeterCommand.findAll({
+        where: { imei: imei },
+        order: [['id', 'DESC']],
+        limit: limit || 5,
+    });
+    var recent = rows.map(describeCommand);
+    return { latest: recent[0] || null, recent: recent };
+}
+
 module.exports = {
     PREPAID_METER_TYPE: PREPAID_METER_TYPE,
+    commandStatus: commandStatus,
+    describeCommand: describeCommand,
     RELAY_ON: RELAY_ON,
     RELAY_OFF: RELAY_OFF,
     isPrepaidMeter: isPrepaidMeter,

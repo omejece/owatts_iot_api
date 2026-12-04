@@ -1205,12 +1205,19 @@ module.exports = {
                             device_type: 7
                         },
                         raw: true
-                     }).then((myInverter)=>{
+                     }).then(async (myInverter)=>{
                          if(myInverter){
                             myInverter.data = typeof myInverter.data == 'string' ? JSON.parse(myInverter.data) : myInverter.data;
                             myInverter.flags = typeof myInverter.flags == 'string' ? JSON.parse(myInverter.flags) : myInverter.flags;
                             myInverter.settings = typeof myInverter.settings == 'string' ? JSON.parse(myInverter.settings) : myInverter.settings;
                             myDevice.inverter = myInverter;
+                         }
+                         // prepaid meters: status of the latest relay commands (meter_commands)
+                         if(MeterQueue.isPrepaidMeter(myDevice)){
+                             myDevice.command_status = await MeterQueue.commandStatus(myDevice.imei).catch(err=>{
+                                 console.log('could not read meter commands for', myDevice.imei, err && err.message ? err.message : err);
+                                 return null;
+                             });
                          }
                          res.status(200).send({
                              success:true,
