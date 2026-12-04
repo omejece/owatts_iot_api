@@ -47,7 +47,7 @@ don't have this field.
 | `done` | `true` once the meter confirmed the change |
 | `in_progress` | `true` while it is waiting to be sent or waiting for the meter's reply |
 | `attempts` | How many times it has been sent to the meter (it gives up after 5) |
-| `source` | What queued it: `enable`, `disable`, `frontend` (on/off from the socket app), `legacy` |
+| `source` | What queued it: `enable`, `disable`, `admin_on` / `admin_off` (admin turn on/off), `frontend` (on/off from the socket app), `legacy` |
 | `error` | Why it failed, when it did |
 | `created_at` / `last_sent_at` / `acked_at` / `expires_at` | When it was queued, last sent, confirmed, and when it stops being tried (24 h) |
 

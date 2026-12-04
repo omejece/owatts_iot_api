@@ -57,6 +57,8 @@ router.get('/device_list/search',Auth.authenticate,DeviceListController.search);
 router.post('/block/store',Auth.authenticate,BlockController.create);
 router.put('/block/update',Auth.authenticate,BlockController.update);
 router.delete('/block/delete',Auth.authenticate,BlockController.delete);
+router.delete('/block/bulk_delete',Auth.authenticate,BlockController.bulkDelete);
+router.post('/block/bulk_delete',Auth.authenticate,BlockController.bulkDelete);
 router.get('/block/detail',Auth.authenticate,BlockController.detail);
 router.get('/block/read',Auth.authenticate,BlockController.read);
 router.get('/block/search',Auth.authenticate,BlockController.search);
@@ -97,6 +99,8 @@ router.get('/device/detail',Auth.authenticate,DeviceController.detail);
 router.get('/device/search',Auth.authenticate,DeviceController.search);
 router.put('/device/disable',Auth.authenticate,DeviceController.disableDevice);
 router.put('/device/enable',Auth.authenticate,DeviceController.enableDevice);
+router.put('/device/turn_on',Auth.authenticate,DeviceController.turnOnMeter);
+router.put('/device/turn_off',Auth.authenticate,DeviceController.turnOffMeter);
 router.post('/device/recharge',Auth.authenticate,DeviceController.buyUnit);
 /* device */
 

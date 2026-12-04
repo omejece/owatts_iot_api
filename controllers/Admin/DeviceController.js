@@ -21,6 +21,44 @@ const MeterQueue = require('../../myplugins/meterCommandQueue');
 const SplitterControl = require('../../myplugins/splitterControl');
 const Pagination = require('../../myplugins/pagination');
 
+// Turn a prepaid meter on or off (admin). A disabled meter is locked: it must be
+// enabled before it can be turned on or off. control: 0 = on, 1 = off.
+function setMeterPower(req, res, turnOn){
+    const imei = req.body && req.body.imei;
+    const reply = (code, success, message, data) => {
+        res.setHeader('Content-type','application/json');
+        res.status(code).send({ success: success, message: message, data: data || {} });
+    };
+    if(!imei){ return reply(400, false, 'imei is required'); }
+
+    Device.findOne({ where: { imei: imei } }).then(async myDevice=>{
+        if(!myDevice){ return reply(404, false, 'Invalid imei number'); }
+        if(!MeterQueue.isPrepaidMeter(myDevice)){ return reply(400, false, 'Only prepaid meters can be turned on or off here'); }
+
+        const data = myDevice.data || {};
+        if(data.disabled == 1){
+            return reply(409, false, 'Meter is disabled. Enable it before turning it on or off.', { disabled: 1 });
+        }
+
+        await Device.update(
+            {
+                data: {...data, control: turnOn ? 0 : 1},
+                flags: {...(myDevice.flags || {}), is_control: 1},
+                settings: myDevice.settings
+            },
+            { where: { id: myDevice.id } }
+        );
+        const command = await queueMeterRelay(myDevice, turnOn ? MeterQueue.RELAY_ON : MeterQueue.RELAY_OFF, turnOn ? 'admin_on' : 'admin_off', myDevice.merchant_id);
+        return reply(200, true, turnOn ? 'Meter turn-on queued' : 'Meter turn-off queued', {
+            command: command ? MeterQueue.describeCommand(command) : null
+        });
+    }).catch(err=>{
+        console.log(err);
+        reply(400, false, 'Could not update the meter');
+    });
+}
+
+
 // Filters shared by the admin device list and search: merchant_id, block_id, device_type.
 function adminDeviceFilters(query){
     const where = {};
@@ -1604,6 +1642,13 @@ module.exports = {
          
      },
      
+     // PUT /device/turn_on   body: { imei }
+     turnOnMeter: (req,res,next)=>{ setMeterPower(req, res, true); },
+
+     // PUT /device/turn_off  body: { imei }
+     turnOffMeter: (req,res,next)=>{ setMeterPower(req, res, false); },
+
+
      disableDevice: (req,res,next)=>{
         /* console.log("*****owatts request to off meter Admin*******");
          console.log("*****Ip Log Admin*******");
