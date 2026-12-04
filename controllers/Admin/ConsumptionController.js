@@ -14,6 +14,7 @@ var Auth = require('../../middleware/AuthMiddleWare');
 var uuid = require('uuid');
 const Op = Sequelize.Op;
 var http = require('http');
+var https = require('https');
 
 
 module.exports = {

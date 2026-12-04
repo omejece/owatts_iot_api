@@ -10,10 +10,31 @@ const Merchant = require('../../models').merchant;
 const Admin = require('../../models').admin;
 const BlockConsumption = require('../../models').blockconsumption;
 const GenLog = require('../../models').genlog;
+const Runtime = require('../../models').runtime;
 const Auth = require('../../middleware/AuthMiddleWare');
 const Model = require('../../models');
 const uuid = require('uuid');
 const Op = Sequelize.Op;
+const MeterQueue = require('../../myplugins/meterCommandQueue');
+const SplitterControl = require('../../myplugins/splitterControl');
+
+// Kike cooking start time: one minute from now, as "YYYY-MM-DD HH:MM:SS".
+// (The old code added 1 to the minute field, which gave ":60" at the top of the hour.)
+function kikeStartTime(){
+    const d = new Date(Date.now() + 60 * 1000);
+    const p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+
+
+// Prepaid meters get the relay change through the iotbridge command queue.
+// A queue failure is logged, not returned: the device flags still drive the
+// meter server's fallback path.
+function queueMeterRelay(device, state, source, requestedBy){
+    if(!MeterQueue.isPrepaidMeter(device)){ return null; }
+    return MeterQueue.queueRelay({ imei: device.imei, state: state, source: source, requestedBy: requestedBy })
+        .catch(err=>{ console.log('could not queue meter command for', device.imei, err && err.message ? err.message : err); });
+}
 
 
 module.exports = {
@@ -620,6 +641,7 @@ module.exports = {
 
      update: (req,res,next)=>{
         let myReq;
+        let mydata;
         myReq = req.body;
 
         Auth.Merchant(req.headers.token).then(myMerchant=>{
@@ -1003,7 +1025,7 @@ module.exports = {
                      res.status(400).send(JSON.stringify({
                          success:false,
                          message:'Invalid imei number',
-                         data:err
+                         data:{}
                      }));
                  }
              }).catch(err=>{
@@ -1161,19 +1183,8 @@ module.exports = {
                          var output = 0;
                          var myCurrOutPut = (myDevice.data.output/1);
                          var point = (myPoint/1) - 1;
-                         var currentOutput = [((myCurrOutPut >> 24) & 0xff),((myCurrOutPut >> 16) & 0xff),((myCurrOutPut >> 8) & 0xff),((myCurrOutPut >> 0) & 0xff)];
-                         if(point <= 8){
-                            output = currentOutput[3] & (1 << point);
-                         }
-                         else if(point > 8 && point <= 16){
-                            output = currentOutput[2] & (1 << (point - 8));
-                         }
-                         else if(point > 16 && point <= 24){
-                            output = currentOutput[1] & (1 << (point - 16));
-                         }
-                         else if(point > 24 && point <= 32){
-                            output = currentOutput[0] & (1 << (point - 24));
-                         }
+                         output = SplitterControl.isPointSet(myCurrOutPut, point) ? 1 : 0;
+
 
                          myDevice.data.output = output > 0 ? 0 : 1;
 
@@ -1428,7 +1439,7 @@ module.exports = {
                              });
                      }
                      else{
-                        vres.setHeader('Content-type','application/json');
+                        res.setHeader('Content-type','application/json');
                          res.status(400).send(JSON.stringify({
                              success:false,
                              message:"you can't buy unut for this device its not a prepaid meter of kike",
@@ -1673,10 +1684,7 @@ module.exports = {
                  var cookingTime = ((myReq.cookTime/1) * 60);
                  var isCookTime = 1;
                  var cookedTime = 0;
-                 var myDateTime = new Date();
-                 var myDate = `${myDateTime.getFullYear()}-${myDateTime.getMonth() + 1}-${myDateTime.getDate()}`;
-                 var myTime = `${myDateTime.getHours()}:${myDateTime.getMinutes() + 1}:${myDateTime.getSeconds()}`;
-                 var startKookTime = `${myDate} ${myTime}`;
+                 var startKookTime = kikeStartTime();
                  Device.update(
                     {
                       data: {...myDevice.data,cookedTime:cookedTime,startKookTime:startKookTime},
@@ -1830,24 +1838,7 @@ module.exports = {
                          myDevice.settings.control = myDevice.settings.control ? myDevice.settings.control : 0;
                          var myCurrControl = (myDevice.settings.control/1);
                          var point = (myPoint/1) - 1;
-                         var currentControl = [((myCurrControl >> 24) & 0xff),((myCurrControl >> 16) & 0xff),((myCurrControl >> 8) & 0xff),((myCurrControl >> 0) & 0xff)];
-                         if(point <= 8){
-                             currentControl[3] = currentControl[3] & ~(1 << point);
-                         }
-                         else if(point > 8 && point <= 16){
-                            currentControl[2] = currentControl[2] & ~(1 << (point - 8));
-                         }
-                         else if(point > 16 && point <= 24){
-                            currentControl[1] = currentControl[1] & ~(1 << (point - 16));
-                         }
-                         else if(point > 24 && point <= 32){
-                            currentControl[0] = currentControl[0] & ~(1 << (point - 24));
-                         }
-                         var h16 = ((currentControl[0]) << 8) | (currentControl[1] << 0);
-                         var L16 = ((currentControl[2]) << 8) | (currentControl[3] << 0);
-                         var control = "0x"+""+h16.toString(16)+""+L16.toString(16);
-                         console.log(control,'^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^');
-                         var newControl = parseInt(control).toString();
+                         var newControl = SplitterControl.setPoint(myCurrControl, point, false).toString();
                         Device.update(
                           {
                             data: myDevice.data,
@@ -1933,6 +1924,8 @@ module.exports = {
                             }
                           }
                         ).then(()=>{
+                           return queueMeterRelay(myDevice, MeterQueue.RELAY_OFF, 'disable', myMerchant.id);
+                        }).then(()=>{
                            res.setHeader('Content-type','application/json');
                            res.status(200).send({
                                success:true,
@@ -1988,24 +1981,7 @@ module.exports = {
                          myDevice.settings.control = myDevice.settings.control ? myDevice.settings.control : 0;
                          var myCurrControl = (myDevice.settings.control/1);
                          var point = (myPoint/1) - 1;
-                         var currentControl = [((myCurrControl >> 24) & 0xff),((myCurrControl >> 16) & 0xff),((myCurrControl >> 8) & 0xff),((myCurrControl >> 0) & 0xff)];
-                         if(point <= 8){
-                             currentControl[3] = currentControl[3] | (1 << point);
-                         }
-                         else if(point > 8 && point <= 16){
-                            currentControl[2] = currentControl[2] | (1 << (point - 8));
-                         }
-                         else if(point > 16 && point <= 24){
-                            currentControl[1] = currentControl[1] | (1 << (point - 16));
-                         }
-                         else if(point > 24 && point <= 32){
-                            currentControl[0] = currentControl[0] | (1 << (point - 24));
-                         }
-                         var h16 = ((currentControl[0]) << 8) | (currentControl[1] << 0);
-                         var L16 = ((currentControl[2]) << 8) | (currentControl[3] << 0);
-                         var control = "0x"+""+h16.toString(16)+""+L16.toString(16);
-                         console.log(control,'^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^');
-                         var newControl = parseInt(control).toString();
+                         var newControl = SplitterControl.setPoint(myCurrControl, point, true).toString();
                         Device.update(
                           {
                             data: myDevice.data,
@@ -2088,6 +2064,8 @@ module.exports = {
                             }
                           }
                         ).then(()=>{
+                           return queueMeterRelay(myDevice, MeterQueue.RELAY_ON, 'enable', myMerchant.id);
+                        }).then(()=>{
                            res.setHeader('Content-type','application/json');
                            res.status(200).send({
                                success:true,
@@ -2333,25 +2311,8 @@ module.exports = {
                 if(myDevice){
                     myDevice.settings.control = myDevice.settings.control ? myDevice.settings.control : 0;
                     var myCurrControl = (myDevice.settings.control/1);
-                    var point = (myPoint/1) - 1;
-                    var currentControl = [((myCurrControl >> 24) & 0xff),((myCurrControl >> 16) & 0xff),((myCurrControl >> 8) & 0xff),((myCurrControl >> 0) & 0xff)];
-                    if(point <= 8){
-                        currentControl[3] = currentControl[3] | (1 << point);
-                    }
-                    else if(point > 8 && point <= 16){
-                       currentControl[2] = currentControl[2] | (1 << (point - 8));
-                    }
-                    else if(point > 16 && point <= 24){
-                       currentControl[1] = currentControl[1] | (1 << (point - 16));
-                    }
-                    else if(point > 24 && point <= 32){
-                       currentControl[0] = currentControl[0] | (1 << (point - 24));
-                    }
-                    var h16 = ((currentControl[0]) << 8) | (currentControl[1] << 0);
-                    var L16 = ((currentControl[2]) << 8) | (currentControl[3] << 0);
-                    var control = "0x"+""+h16.toString(16)+""+L16.toString(16);
-                    console.log(control,'^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^');
-                    var newControl = parseInt(control).toString();
+                    var point = (myReq.point/1) - 1;
+                    var newControl = SplitterControl.setPoint(myCurrControl, point, true).toString();
                    Device.update(
                      {
                        data: myDevice.data,
@@ -2418,24 +2379,7 @@ module.exports = {
                     myDevice.settings.control = myDevice.settings.control ? myDevice.settings.control : 0;
                     var myCurrControl = (myDevice.settings.control/1);
                     var point = (myReq.point/1) - 1;
-                    var currentControl = [((myCurrControl >> 24) & 0xff),((myCurrControl >> 16) & 0xff),((myCurrControl >> 8) & 0xff),((myCurrControl >> 0) & 0xff)];
-                    if(point <= 8){
-                        currentControl[3] = currentControl[3] & ~(1 << point);
-                    }
-                    else if(point > 8 && point <= 16){
-                       currentControl[2] = currentControl[2] & ~(1 << (point - 8));
-                    }
-                    else if(point > 16 && point <= 24){
-                       currentControl[1] = currentControl[1] & ~(1 << (point - 16));
-                    }
-                    else if(point > 24 && point <= 32){
-                       currentControl[0] = currentControl[0] & ~(1 << (point - 24));
-                    }
-                    var h16 = ((currentControl[0]) << 8) | (currentControl[1] << 0);
-                    var L16 = ((currentControl[2]) << 8) | (currentControl[3] << 0);
-                    var control = "0x"+""+h16.toString(16)+""+L16.toString(16);
-                    console.log(control,'^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^');
-                    var newControl = parseInt(control).toString();
+                    var newControl = SplitterControl.setPoint(myCurrControl, point, false).toString();
                    Device.update(
                      {
                        data: myDevice.data,
@@ -2713,7 +2657,7 @@ module.exports = {
         try{
             const result = await Model.DeviceLog.findAll({where:{
                 imei: req.params?.imei,
-                dataId: req.params?.dataId
+                session_id: req.params?.sessionId
             }});
 
             return res.status(200).send({

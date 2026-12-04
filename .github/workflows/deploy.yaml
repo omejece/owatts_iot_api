@@ -46,4 +46,12 @@ jobs:
               git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/omejece/owatts_iot_api.git
               git pull origin main
               npm ci --omit=dev
+              # Run pending database migrations before restarting. Uses the same
+              # NODE_ENV as the app (from the server's .env), production if unset.
+              # sequelize-cli is a dev dependency, so it is fetched with npx.
+              # If a migration fails, set -e stops here and the app is not restarted.
+              MIGRATE_ENV=$(grep -E '^NODE_ENV=' .env | tail -n 1 | cut -d= -f2- | tr -d '\r" ' || true)
+              MIGRATE_ENV=${MIGRATE_ENV:-production}
+              echo "Running migrations for env: $MIGRATE_ENV"
+              npx --yes sequelize-cli@6 db:migrate --env "$MIGRATE_ENV" --config config/config.js --migrations-path migrations
               pm2 restart app.js

@@ -165,7 +165,7 @@ router.post('/webhook/kike_ai',DeviceController.saveKikeAiWebHookData);
 
 /*Device log data */
 
-router.post('/devicelog/:imei/:dataId',DeviceController.getDeviceDataLogsByDataId);
+router.post('/devicelog/:imei/:sessionId',DeviceController.getDeviceDataLogsByDataId);
 router.post('/devicelog/:imei',DeviceController.getDeviceDataLogs);
 
 

@@ -147,7 +147,7 @@ module.exports = {
 				 res.status(400).send(JSON.stringify({
 					 success:false,
 					 message:'Invalid imei number',
-					 data:err
+					 data:{}
 				 }));
 			  }
 		 }).catch(err=>{
@@ -186,7 +186,7 @@ module.exports = {
 				 res.status(400).send(JSON.stringify({
 					 success:false,
 					 message:'Invalid imei number',
-					 data:err
+					 data:{}
 				 }));
 			  }
 		 }).catch(err=>{

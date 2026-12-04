@@ -103,7 +103,7 @@ module.exports =  {
         Auth.Merchant(req.headers.token).then(myMerchant=>{
             DeviceAlarm.findAll({
                where:{
-                  status: 0,
+                  status: 1,
                   imei: myReq.imei,
                   merchant_id: myMerchant.id
                }

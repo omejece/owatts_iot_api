@@ -79,7 +79,7 @@ module.exports =  {
         
         DeviceAlarm.findAll({
             where:{
-               status: 0,
+               status: 1,
                imei: myReq.imei
             }
          }).then(myalarm=>{

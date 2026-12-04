@@ -198,7 +198,7 @@ router.post('/webhook/kike_ai',Auth.authenticate,DeviceController.saveKikeAiWebH
 
 /*Device log data */
 
-router.post('/devicelog/:imei/:dataId',Auth.authenticate,DeviceController.getDeviceDataLogsByDataId);
+router.post('/devicelog/:imei/:sessionId',Auth.authenticate,DeviceController.getDeviceDataLogsByDataId);
 router.post('/devicelog/:imei',Auth.authenticate,DeviceController.getDeviceDataLogs);
 
 module.exports = router;

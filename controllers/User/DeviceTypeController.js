@@ -8,6 +8,7 @@ const DeviceList = require('../../models').devicelist;
 const DeviceSetting = require('../../models').devicesetting;
 const Merchant = require('../../models').merchant;
 const Admin = require('../../models').admin;
+const DeviceType = require('../../models').devicetype;
 const BlockConsumption = require('../../models').blockconsumption;
 const Auth = require('../../middleware/AuthMiddleWare');
 const uuid = require('uuid');

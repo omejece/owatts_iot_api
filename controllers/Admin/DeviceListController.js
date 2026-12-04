@@ -81,8 +81,8 @@ module.exports = {
             if(devList){
                 DeviceList.update(
                   {
-                    device_type: DataTypes.INTEGER,
-                    status: DataTypes.INTEGER,
+                    device_type: myReq.device_type != null ? myReq.device_type : devList.device_type,
+                    status: myReq.status != null ? myReq.status : devList.status,
                     meter_type: myReq.meter_type
                   },
                   {
@@ -163,7 +163,7 @@ module.exports = {
 	             res.status(400).send(JSON.stringify({
 	                 success:false,
 	                 message:'Invalid imei number',
-	                 data:err
+	                 data:{}
 	             }));
          	 }
          }).catch(err=>{
@@ -222,7 +222,7 @@ module.exports = {
 	             res.status(400).send(JSON.stringify({
 	                 success:false,
 	                 message:'Invalid imei number',
-	                 data:err
+	                 data:{}
 	             }));
          	 }
          }).catch(err=>{
