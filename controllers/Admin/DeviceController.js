@@ -20,6 +20,13 @@ const Op = Sequelize.Op;
 const MeterQueue = require('../../myplugins/meterCommandQueue');
 const SplitterControl = require('../../myplugins/splitterControl');
 const Pagination = require('../../myplugins/pagination');
+const MAX_MOVE_DEVICES = 500;
+
+// "a, b,c" or ["a","b"] -> unique, trimmed, non-empty IMEIs
+function parseImeiList(input){
+    const list = Array.isArray(input) ? input : (typeof input === 'string' ? input.split(',') : []);
+    return [...new Set(list.map(v => String(v).trim()).filter(Boolean))];
+}
 
 // Turn a prepaid meter on or off (admin). A disabled meter is locked: it must be
 // enabled before it can be turned on or off. control: 0 = on, 1 = off.
@@ -1141,6 +1148,74 @@ module.exports = {
               }));
           })
          
+     },
+
+
+     // PUT /device/move_block
+     // body: { "imeis": "imei1,imei2,imei3", "block_reference": "<target block>",
+     //         "from_block_reference": "<optional: only move meters that are in this block>" }
+     // (block_id / from_block_id can be used instead of the references.)
+     moveToBlock: async (req,res,next)=>{
+        const send = (code, body) => { res.setHeader('Content-type','application/json'); res.status(code).send(JSON.stringify(body)); };
+        const body = req.body || {};
+        const imeis = parseImeiList(body.imeis != null ? body.imeis : body.imei);
+        if(!imeis.length){ return send(400, { success:false, message:'imeis is required (comma-separated IMEIs)', data:{} }); }
+        if(imeis.length > MAX_MOVE_DEVICES){ return send(400, { success:false, message:'You can move at most ' + MAX_MOVE_DEVICES + ' meters at once', data:{} }); }
+
+        const findBlock = (reference, id) => {
+            if(reference){ return Block.findOne({ where: { reference: String(reference).trim() }, raw: true }); }
+            if(id){ return Block.findOne({ where: { id: id }, raw: true }); }
+            return Promise.resolve(undefined);
+        };
+
+        try{
+            const target = await findBlock(body.block_reference, body.block_id);
+            if(target === undefined){ return send(400, { success:false, message:'block_reference (target block) is required', data:{} }); }
+            if(!target){ return send(400, { success:false, message:'Target block not found', data:{} }); }
+
+            let source = null;
+            if(body.from_block_reference || body.from_block_id){
+                source = await findBlock(body.from_block_reference, body.from_block_id);
+                if(!source){ return send(400, { success:false, message:'Source block (from_block_reference) not found', data:{} }); }
+            }
+
+            const result = await Model.sequelize.transaction(async (t) => {
+                const devices = await Device.findAll({
+                    where: { imei: { [Op.in]: imeis } },
+                    attributes: ['id', 'imei', 'block_id', 'merchant_id'],
+                    raw: true, transaction: t
+                });
+                const byImei = new Map(devices.map(d => [d.imei, d]));
+                const moved = [], skipped = [], notFound = [];
+                for(const imei of imeis){
+                    const d = byImei.get(imei);
+                    if(!d){ notFound.push(imei); continue; }
+                    if(d.block_id == target.id){ skipped.push({ imei, reason: 'already in the target block' }); continue; }
+                    if(source && d.block_id != source.id){ skipped.push({ imei, reason: 'not in the source block' }); continue; }
+                    if(target.merchant_id != null && d.merchant_id != null && d.merchant_id != target.merchant_id){
+                        skipped.push({ imei, reason: 'belongs to a different merchant than the target block' }); continue;
+                    }
+                    moved.push(d);
+                }
+                if(moved.length){
+                    await Device.update({ block_id: target.id }, { where: { id: { [Op.in]: moved.map(d => d.id) } }, transaction: t });
+                }
+                return {
+                    moved: moved.map(d => ({ imei: d.imei, from_block_id: d.block_id, to_block_id: target.id })),
+                    skipped: skipped,
+                    not_found: notFound
+                };
+            });
+
+            const message = result.moved.length + ' meter(s) moved to ' + (target.name || ('block ' + target.id))
+                + (result.skipped.length ? ', ' + result.skipped.length + ' skipped' : '')
+                + (result.not_found.length ? ', ' + result.not_found.length + ' not found' : '');
+            return send(200, { success:true, message: message, data: { target_block: { id: target.id, name: target.name, reference: target.reference }, ...result } });
+        }
+        catch(err){
+            console.log(err);
+            return send(400, { success:false, message:'Could not move meters', data:{} });
+        }
      },
 
 

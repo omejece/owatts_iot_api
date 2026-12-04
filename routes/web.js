@@ -101,6 +101,7 @@ router.put('/device/disable',Auth.authenticate,DeviceController.disableDevice);
 router.put('/device/enable',Auth.authenticate,DeviceController.enableDevice);
 router.put('/device/turn_on',Auth.authenticate,DeviceController.turnOnMeter);
 router.put('/device/turn_off',Auth.authenticate,DeviceController.turnOffMeter);
+router.put('/device/move_block',Auth.authenticate,DeviceController.moveToBlock);
 router.post('/device/recharge',Auth.authenticate,DeviceController.buyUnit);
 /* device */
 
