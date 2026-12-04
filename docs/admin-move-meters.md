@@ -11,7 +11,8 @@ Content-Type: application/json
 }
 ```
 
-Moves every listed meter into the target block in one request.
+Moves every listed meter into the target block in one request. Each moved meter also takes the
+merchant that owns the target block.
 
 | Body field | Required | Meaning |
 |---|---|---|
@@ -25,28 +26,31 @@ Moves every listed meter into the target block in one request.
 ## Rules
 
 - All moves are saved together in one database transaction.
+- **The meter moves to the target block's merchant.** If the meter belonged to another merchant,
+  its `merchant_id` changes to the merchant that owns the target block (`merchant_changed: true`).
+  From then on, only the new merchant can see and control it. Its past readings, consumption
+  and alarms stay recorded under the old merchant. If the target block has no merchant, the
+  meter keeps its merchant.
 - A meter is **skipped** (not moved) when:
-  - it is already in the target block,
-  - `from_block_reference` was given and the meter is not in that block, or
-  - it belongs to a different merchant than the target block. Meters are only moved between blocks of the same merchant.
+  - it is already in the target block, or
+  - `from_block_reference` was given and the meter is not in that block.
 - IMEIs with no device are returned in `not_found`.
-- Only the meter's block changes. Its settings, data, and on/off/disabled state stay as they are.
+- Only the block and merchant change. The meter's settings, data, and on/off/disabled state stay as they are.
 
 ## Response
 
 ```json
 {
   "success": true,
-  "message": "2 meter(s) moved to Block B, 2 skipped, 1 not found",
+  "message": "2 meter(s) moved to Ikeja City Mall, 1 skipped, 1 not found",
   "data": {
-    "target_block": { "id": 2, "name": "Block B", "reference": "8a671baf-…" },
+    "target_block": { "id": 73, "name": "Ikeja City Mall", "reference": "fd31c466-…" },
     "moved": [
-      { "imei": "6125050001", "from_block_id": 1, "to_block_id": 2 },
-      { "imei": "6125050002", "from_block_id": 1, "to_block_id": 2 }
+      { "imei": "202083000153", "from_block_id": 1, "to_block_id": 73, "from_merchant_id": 4, "to_merchant_id": 9, "merchant_changed": true },
+      { "imei": "6125050004", "from_block_id": 5, "to_block_id": 73, "from_merchant_id": 9, "to_merchant_id": 9, "merchant_changed": false }
     ],
     "skipped": [
-      { "imei": "6125050003", "reason": "already in the target block" },
-      { "imei": "6125050004", "reason": "belongs to a different merchant than the target block" }
+      { "imei": "202083000154", "reason": "already in the target block" }
     ],
     "not_found": ["9999"]
   }

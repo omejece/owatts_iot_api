@@ -1155,6 +1155,7 @@ module.exports = {
      // body: { "imeis": "imei1,imei2,imei3", "block_reference": "<target block>",
      //         "from_block_reference": "<optional: only move meters that are in this block>" }
      // (block_id / from_block_id can be used instead of the references.)
+     // Moved meters also take the merchant that owns the target block.
      moveToBlock: async (req,res,next)=>{
         const send = (code, body) => { res.setHeader('Content-type','application/json'); res.status(code).send(JSON.stringify(body)); };
         const body = req.body || {};
@@ -1192,16 +1193,24 @@ module.exports = {
                     if(!d){ notFound.push(imei); continue; }
                     if(d.block_id == target.id){ skipped.push({ imei, reason: 'already in the target block' }); continue; }
                     if(source && d.block_id != source.id){ skipped.push({ imei, reason: 'not in the source block' }); continue; }
-                    if(target.merchant_id != null && d.merchant_id != null && d.merchant_id != target.merchant_id){
-                        skipped.push({ imei, reason: 'belongs to a different merchant than the target block' }); continue;
-                    }
                     moved.push(d);
                 }
                 if(moved.length){
-                    await Device.update({ block_id: target.id }, { where: { id: { [Op.in]: moved.map(d => d.id) } }, transaction: t });
+                    // The meter goes to the target block and to the merchant that owns that block.
+                    const changes = { block_id: target.id };
+                    if(target.merchant_id != null){ changes.merchant_id = target.merchant_id; }
+                    await Device.update(changes, { where: { id: { [Op.in]: moved.map(d => d.id) } }, transaction: t });
                 }
+                const toMerchant = target.merchant_id != null ? target.merchant_id : null;
                 return {
-                    moved: moved.map(d => ({ imei: d.imei, from_block_id: d.block_id, to_block_id: target.id })),
+                    moved: moved.map(d => ({
+                        imei: d.imei,
+                        from_block_id: d.block_id,
+                        to_block_id: target.id,
+                        from_merchant_id: d.merchant_id,
+                        to_merchant_id: toMerchant != null ? toMerchant : d.merchant_id,
+                        merchant_changed: toMerchant != null && d.merchant_id != toMerchant
+                    })),
                     skipped: skipped,
                     not_found: notFound
                 };
