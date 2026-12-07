@@ -32,8 +32,20 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/', function(req,res){
     res.setHeader('Content-type','application/json');
-    res.send(JSON.stringify({status:20,message:"IoT meter api"})); 
+    res.send(JSON.stringify({status:20,message:"IoT meter api"}));
 });
+
+// API documentation: Swagger UI at /api-docs, raw OpenAPI spec at /api-docs/openapi.json.
+// Set API_DOCS=off in .env to turn it off.
+if (String(process.env.API_DOCS || 'on').toLowerCase() !== 'off') {
+    const swaggerUi = require('swagger-ui-express');
+    const openapiSpec = require('./docs/openapi');
+    app.get('/api-docs/openapi.json', (req, res) => res.json(openapiSpec));
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, {
+        customSiteTitle: 'OneWatt IoT API docs',
+        swaggerOptions: { persistAuthorization: true, docExpansion: 'none', filter: true, tryItOutEnabled: true },
+    }));
+}
 
 app.use('/api/v2/admin', WebRoute);
 app.use('/api/v2', Auth.check, ApiRoute);
