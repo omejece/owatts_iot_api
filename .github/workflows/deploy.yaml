@@ -54,4 +54,8 @@ jobs:
               MIGRATE_ENV=${MIGRATE_ENV:-production}
               echo "Running migrations for env: $MIGRATE_ENV"
               npx --yes sequelize-cli@6 db:migrate --env "$MIGRATE_ENV" --config config/config.js --migrations-path migrations
-              pm2 restart app.js
+              # Restart the API in pm2, or start it if it is missing from the pm2 list,
+              # and fail the deploy if it isn't online afterwards. Then save the pm2 list
+              # so the app comes back after a server reboot.
+              bash scripts/pm2-up.sh app.js iot2-api
+              pm2 save
