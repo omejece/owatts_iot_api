@@ -99,6 +99,24 @@ async function consumptionTodayKwh(imei){
     }
 }
 
+// Current power-source mix of a block, in percent, from its energy-source monitor (obidder).
+// A block without a monitor has no percentages; iotbridge then counts all consumption as grid,
+// so it is reported the same way here, with monitored: false.
+function blockPowerMix(blockData){
+    let d = blockData;
+    if(typeof d === 'string'){ try{ d = JSON.parse(d); }catch(e){ d = {}; } }
+    d = (d && typeof d === 'object') ? d : {};
+    const keys = { grid: 'grid_perc_power', solar: 'solar_perc_power', generator: 'gen_perc_power', battery: 'battery_perc_power' };
+    const valid = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+    const monitored = Object.values(keys).some(k => valid(d[k]));
+    const mix = {};
+    Object.entries(keys).forEach(([name, key]) => {
+        mix[name] = monitored ? (valid(d[key]) ? Number(d[key]) : 0) : (name === 'grid' ? 100 : 0);
+    });
+    mix.monitored = monitored;
+    return mix;
+}
+
 function sendDevicePage(res, result){
     res.setHeader('Content-type','application/json');
     res.status(200).send(JSON.stringify({
@@ -1295,6 +1313,8 @@ module.exports = {
                             myDevice.inverter = myInverter;
                          }
                          myDevice.consToday = await consumptionTodayKwh(myReq.imei);   // kWh, this terminal's IMEI
+                         // raw without nest: the block's columns come back as flat "block.x" keys
+                         myDevice.blockPowerMix = blockPowerMix(myDevice.block ? myDevice.block.data : myDevice['block.data']);
                          res.status(200).send({
                              success:true,
                              message:'successfull',
@@ -1368,6 +1388,7 @@ module.exports = {
                              });
                          }
                          myDevice.consToday = await consumptionTodayKwh(myDevice.imei);   // kWh used today (Lagos date)
+                         myDevice.blockPowerMix = blockPowerMix(myDevice.block && myDevice.block.data);   // grid/solar/generator % now
                          res.status(200).send({
                              success:true,
                              message:'successfull',

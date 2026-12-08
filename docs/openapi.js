@@ -211,12 +211,25 @@ add(A + '/device/search', 'get', op('admin', DV, 'Search devices by IMEI (pagina
   ]),
   ok: ok(null, list(ref('Device')), { pagination: ref('Pagination') }),
 }));
-add(A + '/device/detail', 'get', op('admin', DV, 'Get one device (with consToday, and command_status for prepaid meters)', {
+add(A + '/device/detail', 'get', op('admin', DV, 'Get one device (with consToday, blockPowerMix, and command_status for prepaid meters)', {
   description: '`consToday` is the energy the device has used today in **kWh** (Lagos date, resets at midnight Lagos time).\n\n' +
+    '`blockPowerMix` is the block\'s current grid / solar / generator / battery percentages.\n\n' +
     'For prepaid meters (`device_type` 1) the response also includes `command_status`: the latest ON/OFF command and the last 5. See docs/admin-meter-command-status.md.',
   params: [q('imei', imei(), true)],
   ok: ok(null, { allOf: [ref('Device'), { type: 'object', properties: {
     consToday: num('kWh used today (Lagos date). 0 if nothing recorded yet today; null if it could not be read.', { nullable: true, example: 12.345 }),
+    blockPowerMix: {
+      type: 'object',
+      description: 'Where the power in the device\'s block comes from right now, in percent, from the block\'s energy-source monitor. ' +
+        'With no monitor (`monitored: false`) it is reported as 100% grid, which is also how consumption is counted.',
+      properties: {
+        grid: num('Grid %', { example: 40 }),
+        solar: num('Solar %', { example: 55 }),
+        generator: num('Generator %', { example: 0 }),
+        battery: num('Battery %', { example: 5 }),
+        monitored: { type: 'boolean', description: 'true when the block has an energy-source monitor reporting these values' },
+      },
+    },
     command_status: ref('CommandStatus'),
   } }] }),
 }));

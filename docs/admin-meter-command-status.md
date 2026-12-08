@@ -43,6 +43,17 @@ Every device in the detail (all types) also has `consToday`: the energy it has u
 counted from midnight Lagos time, e.g. `"consToday": 12.345`. It is `0` when nothing has been
 recorded yet today, and `null` if it could not be read (the rest of the detail is still returned).
 
+## Block power mix
+
+`blockPowerMix` shows where the power in the device's block comes from right now, in percent:
+
+```json
+"blockPowerMix": { "grid": 40, "solar": 55, "generator": 0, "battery": 5, "monitored": true }
+```
+
+The percentages come from the block's energy-source monitor (obidder). A block without one has
+`monitored: false` and is shown as `grid: 100`, which is also how its meters' consumption is counted.
+
 ## Fields
 
 | Field | Meaning |
