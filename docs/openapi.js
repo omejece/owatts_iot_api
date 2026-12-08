@@ -211,10 +211,14 @@ add(A + '/device/search', 'get', op('admin', DV, 'Search devices by IMEI (pagina
   ]),
   ok: ok(null, list(ref('Device')), { pagination: ref('Pagination') }),
 }));
-add(A + '/device/detail', 'get', op('admin', DV, 'Get one device (with command_status for prepaid meters)', {
-  description: 'For prepaid meters (`device_type` 1) the response includes `command_status`: the latest ON/OFF command and the last 5. See docs/admin-meter-command-status.md.',
+add(A + '/device/detail', 'get', op('admin', DV, 'Get one device (with consToday, and command_status for prepaid meters)', {
+  description: '`consToday` is the energy the device has used today in **kWh** (Lagos date, resets at midnight Lagos time).\n\n' +
+    'For prepaid meters (`device_type` 1) the response also includes `command_status`: the latest ON/OFF command and the last 5. See docs/admin-meter-command-status.md.',
   params: [q('imei', imei(), true)],
-  ok: ok(null, { allOf: [ref('Device'), { type: 'object', properties: { command_status: ref('CommandStatus') } }] }),
+  ok: ok(null, { allOf: [ref('Device'), { type: 'object', properties: {
+    consToday: num('kWh used today (Lagos date). 0 if nothing recorded yet today; null if it could not be read.', { nullable: true, example: 12.345 }),
+    command_status: ref('CommandStatus'),
+  } }] }),
 }));
 add(A + '/device/turn_on', 'put', op('admin', DV, 'Turn a prepaid meter on', {
   description: 'Queues an ON command for the meter. Refused with **409** if the meter is disabled. A 200 means *queued*; poll `/device/detail` until `command_status.latest.in_progress` is false.',

@@ -75,6 +75,30 @@ function adminDeviceFilters(query){
     return where;
 }
 
+// Today's date in Lagos time, "YYYY-MM-DD". iotbridge saves daily consumption under this date.
+function lagosToday(){
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
+// kWh used today by this IMEI: sum of data.total_consumption over today's consumption rows
+// (meters have one row a day; Kike cookers can have several). 0 if nothing yet, null if it could not be read.
+async function consumptionTodayKwh(imei){
+    try{
+        const rows = await Consumption.findAll({ where: { imei: String(imei), date_taken: lagosToday() }, attributes: ['data'], raw: true });
+        let total = 0;
+        for(const row of rows){
+            const data = typeof row.data === 'string' ? JSON.parse(row.data) : row.data;   // raw rows skip the model's JSON getter
+            const kwh = Number(data && data.total_consumption);
+            if(Number.isFinite(kwh)){ total += kwh; }
+        }
+        return Math.round(total * 1000) / 1000;
+    }
+    catch(err){
+        console.log('could not read today\'s consumption for', imei, err && err.message ? err.message : err);
+        return null;
+    }
+}
+
 function sendDevicePage(res, result){
     res.setHeader('Content-type','application/json');
     res.status(200).send(JSON.stringify({
@@ -1263,13 +1287,14 @@ module.exports = {
                             device_type: 7
                         },
                         raw: true
-                     }).then((myInverter)=>{
+                     }).then(async (myInverter)=>{
                          if(myInverter){
                             myInverter.data = typeof myInverter.data == 'string' ? JSON.parse(myInverter.data) : myInverter.data;
                             myInverter.flags = typeof myInverter.flags == 'string' ? JSON.parse(myInverter.flags) : myInverter.flags;
                             myInverter.settings = typeof myInverter.settings == 'string' ? JSON.parse(myInverter.settings) : myInverter.settings;
                             myDevice.inverter = myInverter;
                          }
+                         myDevice.consToday = await consumptionTodayKwh(myReq.imei);   // kWh, this terminal's IMEI
                          res.status(200).send({
                              success:true,
                              message:'successfull',
@@ -1342,6 +1367,7 @@ module.exports = {
                                  return null;
                              });
                          }
+                         myDevice.consToday = await consumptionTodayKwh(myDevice.imei);   // kWh used today (Lagos date)
                          res.status(200).send({
                              success:true,
                              message:'successfull',

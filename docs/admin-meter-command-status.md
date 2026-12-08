@@ -37,6 +37,12 @@ don't have this field.
 }
 ```
 
+## Today's consumption
+
+Every device in the detail (all types) also has `consToday`: the energy it has used **today in kWh**,
+counted from midnight Lagos time, e.g. `"consToday": 12.345`. It is `0` when nothing has been
+recorded yet today, and `null` if it could not be read (the rest of the detail is still returned).
+
 ## Fields
 
 | Field | Meaning |
