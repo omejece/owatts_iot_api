@@ -43,6 +43,16 @@ Every device in the detail (all types) also has `consToday`: the energy it has u
 counted from midnight Lagos time, e.g. `"consToday": 12.345`. It is `0` when nothing has been
 recorded yet today, and `null` if it could not be read (the rest of the detail is still returned).
 
+## Last online
+
+`data.last_online` is when the meter itself last sent anything to the server (a reading,
+its login, a reply to an on/off command, or any other frame), in ISO 8601 UTC, e.g.
+`"last_online": "2026-12-08T14:19:00.400Z"`. Changes made through the API never update it,
+so it tells you whether the meter is really talking to the server. Meters that haven't
+reported since this was added don't have the field yet.
+
+Example: show "Offline" when `Date.now() - Date.parse(data.last_online) > 5 * 60 * 1000`.
+
 ## Block power mix
 
 `blockPowerMix` shows where the power in the device's block comes from right now, in percent:

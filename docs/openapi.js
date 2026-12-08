@@ -526,7 +526,8 @@ const components = {
         block_id: int(''),
         data: {
           type: 'object',
-          description: 'Device state. For prepaid meters: `output` (relay last reported: 0 = on, 1 = off), `control` (wanted: 0 = on, 1 = off), `disabled` (1 = locked), `available_unit`, ...',
+          description: 'Device state. For prepaid meters: `output` (relay last reported: 0 = on, 1 = off), `control` (wanted: 0 = on, 1 = off), `disabled` (1 = locked), `available_unit`, ' +
+            '`last_online` (when the meter itself last sent data, ISO 8601 UTC, e.g. `2026-12-08T14:19:00.400Z`; API changes never update it), ...',
           additionalProperties: true,
         },
         settings: { type: 'object', additionalProperties: true },
