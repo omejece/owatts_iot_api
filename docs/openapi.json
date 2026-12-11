@@ -1282,6 +1282,7 @@
           "Admin: Blocks"
         ],
         "summary": "Update a block",
+        "description": "The block is found by `reference`. Send `merchant` to move it to another merchant (its devices keep their own merchant). Fields left out keep their current value.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1320,8 +1321,7 @@
                   }
                 },
                 "required": [
-                  "reference",
-                  "merchant"
+                  "reference"
                 ]
               }
             }

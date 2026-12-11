@@ -89,67 +89,45 @@ module.exports =  {
 
 
 
-     update: (req,res,next)=>{
-          let myReq;
-          myReq = req.body;
+     // The admin finds the block by its reference alone (it used to also require the
+     // block to already belong to `merchant`, so an admin could never move a block to
+     // another merchant: that request failed with "Invalid block").
+     update: async (req,res,next)=>{
+          const myReq = req.body || {};
+          const fail = (message) => res.status(400).json({ success:false, message, data:[] });
+          try{
+              if(!myReq.reference){ return fail("reference is required"); }
 
-          Block.findOne({
-            where:{
-              reference: myReq.reference,
-              merchant_id: myReq.merchant
-            }
-          }).then(myBlock=>{
-             if(myBlock){
-                 Block.update(
+              const myBlock = await Block.findOne({ where:{ reference: myReq.reference } });
+              if(!myBlock){ return fail("Invalid block (no block with this reference)"); }
+
+              let merchantId = myBlock.merchant_id;
+              if(myReq.merchant !== undefined && myReq.merchant !== null && myReq.merchant !== ''){
+                  const merchant = await Merchant.findOne({ where:{ id: myReq.merchant } });
+                  if(!merchant){ return fail("Invalid merchant"); }
+                  merchantId = merchant.id;
+              }
+
+              // fields left out of the request keep their current value
+              const pick = (key, current) => (myReq[key] !== undefined ? myReq[key] : current);
+              await Block.update(
                   {
-                    merchant_id: myReq.merchant,
-                    name: myReq.name,
-                    address: myReq.address,
-                    capacity: myReq.capacity,
-                    latitude: myReq.latitude,
-                    longitude: myReq.longitude,
+                    merchant_id: merchantId,
+                    name: pick('name', myBlock.name),
+                    address: pick('address', myBlock.address),
+                    capacity: pick('capacity', myBlock.capacity),
+                    latitude: pick('latitude', myBlock.latitude),
+                    longitude: pick('longitude', myBlock.longitude),
                     data: myBlock.data
                   },
-                  {
-                   where:{
-                     reference: myReq.reference
-                   }
-                  }
-                 ).then(block=>{
-                    res.setHeader('Content-type','application/json');
-                    res.status(200).send(JSON.stringify({
-                        success:true,
-                        message:"Block successfully updated",
-                        data:[]
-                    }));
-                 }).catch(err=>{
-                    console.log(err);
-                    res.setHeader('Content-type','application/json');
-                    res.status(400).send(JSON.stringify({
-                        success:false,
-                        message:err,
-                        data:[]
-                    }));
-                 });
-             }
-             else{
-                res.setHeader('Content-type','application/json');
-                res.status(400).send(JSON.stringify({
-                    success:false,
-                    message:"Invalid block",
-                    data:[]
-                }));
-             }
-          }).catch(err=>{
+                  { where:{ id: myBlock.id } }
+              );
+              res.status(200).json({ success:true, message:"Block successfully updated", data:[] });
+          }
+          catch(err){
               console.log(err);
-              res.setHeader('Content-type','application/json');
-              res.status(400).send(JSON.stringify({
-                  success:false,
-                  message:err,
-                  data:[]
-              }));
-          });
-      
+              fail(err && err.message ? err.message : String(err));
+          }
      },
 
 

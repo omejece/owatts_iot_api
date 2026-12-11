@@ -164,7 +164,8 @@ const blockProps = {
 };
 add(A + '/block/store', 'post', op('admin', 'Admin: Blocks', 'Create a block', { body: body(blockProps, ['merchant', 'name']), ok: ok('Created', ref('Block')) }));
 add(A + '/block/update', 'put', op('admin', 'Admin: Blocks', 'Update a block', {
-  body: body(Object.assign({ reference: str('Block reference (UUID)') }, blockProps), ['reference', 'merchant']),
+  description: 'The block is found by `reference`. Send `merchant` to move it to another merchant (its devices keep their own merchant). Fields left out keep their current value.',
+  body: body(Object.assign({ reference: str('Block reference (UUID)') }, blockProps), ['reference']),
 }));
 add(A + '/block/delete', 'delete', op('admin', 'Admin: Blocks', 'Delete a block', { body: body({ reference: str('Block reference (UUID)') }, ['reference']) }));
 const bulkDeleteOp = (method) => op('admin', 'Admin: Blocks', 'Delete many blocks at once', {
