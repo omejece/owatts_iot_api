@@ -89,9 +89,9 @@ module.exports =  {
 
 
 
-     // The admin finds the block by its reference alone (it used to also require the
-     // block to already belong to `merchant`, so an admin could never move a block to
-     // another merchant: that request failed with "Invalid block").
+     // The admin finds the block by its reference alone, so it can also move the block to
+     // another merchant. Moving a block moves every meter in it (devices.merchant_id and
+     // the meter's devicelist entry) to the new merchant, in one transaction.
      update: async (req,res,next)=>{
           const myReq = req.body || {};
           const fail = (message) => res.status(400).json({ success:false, message, data:[] });
@@ -107,22 +107,43 @@ module.exports =  {
                   if(!merchant){ return fail("Invalid merchant"); }
                   merchantId = merchant.id;
               }
+              const merchantChanged = String(merchantId) !== String(myBlock.merchant_id);
 
               // fields left out of the request keep their current value
               const pick = (key, current) => (myReq[key] !== undefined ? myReq[key] : current);
-              await Block.update(
-                  {
-                    merchant_id: merchantId,
-                    name: pick('name', myBlock.name),
-                    address: pick('address', myBlock.address),
-                    capacity: pick('capacity', myBlock.capacity),
-                    latitude: pick('latitude', myBlock.latitude),
-                    longitude: pick('longitude', myBlock.longitude),
-                    data: myBlock.data
-                  },
-                  { where:{ id: myBlock.id } }
-              );
-              res.status(200).json({ success:true, message:"Block successfully updated", data:[] });
+              const movedMeters = await sequelize.transaction(async (t) => {
+                  await Block.update(
+                      {
+                        merchant_id: merchantId,
+                        name: pick('name', myBlock.name),
+                        address: pick('address', myBlock.address),
+                        capacity: pick('capacity', myBlock.capacity),
+                        latitude: pick('latitude', myBlock.latitude),
+                        longitude: pick('longitude', myBlock.longitude),
+                        data: myBlock.data
+                      },
+                      { where:{ id: myBlock.id }, transaction: t }
+                  );
+                  if(!merchantChanged){ return []; }
+
+                  const devices = await Device.findAll({ where:{ block_id: myBlock.id }, attributes: ['id', 'imei'], raw: true, transaction: t });
+                  if(!devices.length){ return []; }
+                  const imeis = devices.map(d => d.imei).filter(Boolean);
+                  // only merchant_id is written
+                  await Device.update({ merchant_id: merchantId }, { where:{ block_id: myBlock.id }, fields: ['merchant_id'], transaction: t });
+                  if(imeis.length){
+                      await DeviceList.update({ merchant_id: merchantId }, { where:{ imei: { [Op.in]: imeis } }, fields: ['merchant_id'], transaction: t });
+                  }
+                  return imeis;
+              });
+
+              res.status(200).json({
+                  success:true,
+                  message: merchantChanged
+                      ? `Block successfully updated; ${movedMeters.length} meter(s) moved to merchant ${merchantId}`
+                      : "Block successfully updated",
+                  data:{ merchant_id: merchantId, moved_meters: movedMeters }
+              });
           }
           catch(err){
               console.log(err);

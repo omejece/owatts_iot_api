@@ -164,7 +164,7 @@ const blockProps = {
 };
 add(A + '/block/store', 'post', op('admin', 'Admin: Blocks', 'Create a block', { body: body(blockProps, ['merchant', 'name']), ok: ok('Created', ref('Block')) }));
 add(A + '/block/update', 'put', op('admin', 'Admin: Blocks', 'Update a block', {
-  description: 'The block is found by `reference`. Send `merchant` to move it to another merchant (its devices keep their own merchant). Fields left out keep their current value.',
+  description: 'The block is found by `reference`. Send `merchant` to move it to another merchant: every meter in the block (and its device-list entry) moves with it, in one transaction, and `data.moved_meters` lists their IMEIs. Fields left out keep their current value.',
   body: body(Object.assign({ reference: str('Block reference (UUID)') }, blockProps), ['reference']),
 }));
 add(A + '/block/delete', 'delete', op('admin', 'Admin: Blocks', 'Delete a block', { body: body({ reference: str('Block reference (UUID)') }, ['reference']) }));

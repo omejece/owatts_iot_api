@@ -1282,7 +1282,7 @@
           "Admin: Blocks"
         ],
         "summary": "Update a block",
-        "description": "The block is found by `reference`. Send `merchant` to move it to another merchant (its devices keep their own merchant). Fields left out keep their current value.",
+        "description": "The block is found by `reference`. Send `merchant` to move it to another merchant: every meter in the block (and its device-list entry) moves with it, in one transaction, and `data.moved_meters` lists their IMEIs. Fields left out keep their current value.",
         "requestBody": {
           "required": true,
           "content": {
