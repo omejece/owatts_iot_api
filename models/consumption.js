@@ -10,6 +10,10 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
+      // consumption.imei -> devices.imei. The admin consumption endpoints include
+      // Device; without this link every one of them failed with
+      // "device is not associated to consumption".
+      consumption.belongsTo(models.device, { foreignKey: 'imei', targetKey: 'imei', constraints: false });
     }
     
   };

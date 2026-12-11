@@ -13,6 +13,16 @@ const Auth = require('../../middleware/AuthMiddleWare');
 const uuid = require('uuid');
 const Op = Sequelize.Op;
 
+// The merchant a request is for: ?merchant_id= when given (the route is already behind
+// the admin login), otherwise the merchant whose API token is in the "token" header.
+function requestMerchant(req){
+    const id = req.query && (req.query.merchant_id || req.query.merchant);
+    if(id !== undefined && id !== ""){
+        return Merchant.findOne({ where:{ id: id } }).then(m => m || Promise.reject("Invalid merchant"));
+    }
+    return Auth.Merchant(req.headers.token);
+}
+
 
 module.exports = {
     
@@ -158,7 +168,7 @@ module.exports = {
         let myReq;
         myReq = req.query;
         
-        Auth.Merchant(req.headers.token).then(myMerchant=>{
+        requestMerchant(req).then(myMerchant=>{
               Consumption.findAll({
                 where: {
                   date_taken:myReq.date,

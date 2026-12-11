@@ -304,7 +304,7 @@ const reportParams = [
 add(A + '/consumption/detail', 'get', op('admin', C, 'Consumption report for a device', { params: [q('imei', imei(), true)].concat(reportParams) }));
 add(A + '/consumption/read', 'get', op('admin', C, 'Daily consumption of all devices', { params: [q('date', date('Day'), true), q('merchant_id', int('Merchant id')), q('block_id', int('Block id'))] }));
 add(A + '/consumption/single_consumption', 'get', op('admin', C, 'One device\'s consumption on a day', { params: [q('imei', imei(), true), q('date', date('Day'), true)] }));
-add(A + '/consumption/all_consumption', 'get', op('admin', C, 'All daily consumption', { params: [q('date', date('Day'), true), q('merchant_id', int('Merchant id')), q('block_id', int('Block id'))] }));
+add(A + '/consumption/all_consumption', 'get', op('admin', C, 'All daily consumption', { params: [q('date', date('Day'), true), q('merchant_id', int('Merchant id')), q('block_id', int('Block id')), q('device_type', int('Device type'))] }));
 add(A + '/yearly_consumption', 'get', op('none', C, 'Yearly consumption', { params: [q('year', int('Year'), true), q('imei', imei()), q('block_id', int('Block id'))] }));
 add(A + '/range_consumption', 'get', op('none', C, 'Consumption between two dates', {
   params: [q('fromDate', date('From'), true), q('toDate', date('To'), true), q('imei', imei()), q('block_id', int('Block id'))],
@@ -411,7 +411,7 @@ add(M + '/consumption/read', 'get', op('merchant', MC, 'Consumption in a date ra
 add(M + '/consumption/single_consumption', 'get', op('merchant', MC, 'One device\'s consumption on a day', {
   params: [q('imei', imei(), true), q('date', date('Day'), true), q('device_type', int('Device type'))],
 }));
-add(M + '/consumption/all_consumption', 'get', op('merchant', MC, 'All my devices\' consumption on a day', { params: [q('date', date('Day'), true), q('device_type', int('Device type'))] }));
+add(M + '/consumption/all_consumption', 'get', op('merchant', MC, 'All of a merchant\'s devices\' consumption on a day', { description: 'Send `merchant_id` to choose the merchant. Without it, the merchant is the one whose API token is in the `token` header.', params: [q('date', date('Day'), true), q('device_type', int('Device type')), q('merchant_id', int('Merchant id (optional; default: the merchant of the token header)'))] }));
 add(M + '/block_consumption/detail', 'get', op('merchant', MC, 'Consumption report for my blocks', { params: mReport }));
 add(M + '/block_consumption/read', 'get', op('merchant', MC, 'Block consumption in a date range', { params: [q('from', date('From'), true), q('to', date('To'), true)] }));
 add(M + '/block_consumption/single_consumption', 'get', op('merchant', MC, 'One block\'s consumption on a day', { params: [q('reference', str('Block reference'), true), q('date', date('Day'), true)] }));

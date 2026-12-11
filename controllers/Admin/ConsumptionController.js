@@ -202,7 +202,10 @@ module.exports = {
          if(myReq.block_id){
             options.where.block_id = myReq.block_id
          }
-        
+         if(myReq.device_type){
+            options.where.device_type = myReq.device_type
+         }
+
         Consumption.findAll(options).then(myconsumptions=>{
            res.setHeader('Content-type','application/json'); 
            res.status(200).json({

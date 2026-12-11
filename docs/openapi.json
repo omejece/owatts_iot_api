@@ -3992,6 +3992,16 @@
               "description": "Block id"
             },
             "description": "Block id"
+          },
+          {
+            "name": "device_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "Device type"
+            },
+            "description": "Device type"
           }
         ],
         "responses": {
@@ -7975,7 +7985,8 @@
         "tags": [
           "Merchant: Consumption"
         ],
-        "summary": "All my devices' consumption on a day",
+        "summary": "All of a merchant's devices' consumption on a day",
+        "description": "Send `merchant_id` to choose the merchant. Without it, the merchant is the one whose API token is in the `token` header.",
         "parameters": [
           {
             "name": "date",
@@ -7998,6 +8009,16 @@
               "description": "Device type"
             },
             "description": "Device type"
+          },
+          {
+            "name": "merchant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "Merchant id (optional; default: the merchant of the token header)"
+            },
+            "description": "Merchant id (optional; default: the merchant of the token header)"
           }
         ],
         "responses": {
