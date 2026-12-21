@@ -141,10 +141,11 @@ const deviceListProps = {
   imei: imei(),
   device_type: int('Device type number (see `GET /device_type/read`). 1 = prepaid meter.', { example: 1 }),
   meter_type: str('Meter type (prepaid meters)'),
+  simcard_phone: str('Phone number of the SIM card in the device, 7 to 15 digits, optional leading +. Saved in the device\'s data as `data.simcard_phone`. On update: "" or null clears it; leave it out to keep it.', { example: '+2348031234567' }),
 };
 const DL = 'Admin: Device list (stock)';
 add(A + '/device_list/store', 'post', op('admin', DL, 'Register an IMEI in the device list', {
-  description: 'A device must be in the device list before it can be added with `/device/store`.',
+  description: 'A device must be in the device list before it can be added with `/device/store`. `simcard_phone` is copied into the device\'s `data.simcard_phone` when the device is added (or straight away if it already exists).',
   body: body(deviceListProps, ['imei', 'device_type']),
 }));
 add(A + '/device_list/update', 'put', op('admin', DL, 'Update a device-list entry', { body: body(Object.assign({ status: int('Status') }, deviceListProps), ['imei']) }));
@@ -503,7 +504,7 @@ const components = {
     },
     DeviceListEntry: {
       type: 'object',
-      properties: { id: int(''), imei: imei(), device_type: int(''), meter_type: str(''), status: int('') },
+      properties: { id: int(''), imei: imei(), device_type: int(''), meter_type: str(''), status: int(''), simcard_phone: str('SIM card phone number', { nullable: true }) },
     },
     Block: {
       type: 'object',

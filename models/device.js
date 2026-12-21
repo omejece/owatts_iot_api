@@ -61,5 +61,22 @@ module.exports = (sequelize, DataTypes) => {
     sequelize,
     modelName: 'device',
   });
+
+  // A new device gets the SIM phone number entered for it on the device list
+  // (devicelists.simcard_phone) in data.simcard_phone, whichever code path creates it.
+  device.addHook('beforeCreate', async (instance, options) => {
+    if (!instance.imei || !sequelize.models.devicelist) return;
+    const data = instance.data && typeof instance.data === 'object' ? instance.data : {};
+    if (data.simcard_phone) return;
+    const listed = await sequelize.models.devicelist.findOne({
+      where: { imei: instance.imei },
+      attributes: ['simcard_phone'],
+      transaction: options && options.transaction
+    });
+    if (listed && listed.simcard_phone) {
+      instance.data = { ...data, simcard_phone: listed.simcard_phone };
+    }
+  });
+
   return device;
 };

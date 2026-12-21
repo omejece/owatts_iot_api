@@ -830,7 +830,7 @@
           "Admin: Device list (stock)"
         ],
         "summary": "Register an IMEI in the device list",
-        "description": "A device must be in the device list before it can be added with `/device/store`.",
+        "description": "A device must be in the device list before it can be added with `/device/store`. `simcard_phone` is copied into the device's `data.simcard_phone` when the device is added (or straight away if it already exists).",
         "requestBody": {
           "required": true,
           "content": {
@@ -851,6 +851,11 @@
                   "meter_type": {
                     "type": "string",
                     "description": "Meter type (prepaid meters)"
+                  },
+                  "simcard_phone": {
+                    "type": "string",
+                    "description": "Phone number of the SIM card in the device, 7 to 15 digits, optional leading +. Saved in the device's data as `data.simcard_phone`. On update: \"\" or null clears it; leave it out to keep it.",
+                    "example": "+2348031234567"
                   }
                 },
                 "required": [
@@ -927,6 +932,11 @@
                   "meter_type": {
                     "type": "string",
                     "description": "Meter type (prepaid meters)"
+                  },
+                  "simcard_phone": {
+                    "type": "string",
+                    "description": "Phone number of the SIM card in the device, 7 to 15 digits, optional leading +. Saved in the device's data as `data.simcard_phone`. On update: \"\" or null clears it; leave it out to keep it.",
+                    "example": "+2348031234567"
                   }
                 },
                 "required": [
@@ -9558,6 +9568,11 @@
           "status": {
             "type": "integer",
             "description": ""
+          },
+          "simcard_phone": {
+            "type": "string",
+            "description": "SIM card phone number",
+            "nullable": true
           }
         }
       },
