@@ -33,6 +33,9 @@
       "name": "Admin: Device list (stock)"
     },
     {
+      "name": "Admin: SIM cards"
+    },
+    {
       "name": "Admin: Blocks"
     },
     {
@@ -1182,6 +1185,397 @@
                         "$ref": "#/components/schemas/DeviceListEntry"
                       }
                     }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/AdminForbidden"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/admin/simcard/upload": {
+      "post": {
+        "tags": [
+          "Admin: SIM cards"
+        ],
+        "summary": "Upload the SIM line list (Excel)",
+        "description": "Upload the network's line list as an `.xlsx` file (max 10 MB), in the form field `file`. The sheet is found by its header row, which must have `publicIdentifier` (phone number) and `simNumber` (ICCID); `businessType`, `name`, `billingAccount` and `status` are saved too when present.\n\nNew ICCIDs are added and known ones updated; nothing is deleted. Phone numbers are saved in the local 11-digit form (`9031260158` → `09031260158`). Rows with a bad ICCID or phone number are skipped and listed in `skipped`.\n\nUnless `apply_to_devices` is `false`, each phone number is also copied into `data.simcard_phone` of the devices that reported that ICCID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": ".xlsx file"
+                  },
+                  "apply_to_devices": {
+                    "type": "string",
+                    "enum": [
+                      "true",
+                      "false"
+                    ],
+                    "default": "true"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "successfull"
+                    },
+                    "data": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/AdminForbidden"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/admin/simcard/read": {
+      "get": {
+        "tags": [
+          "Admin: SIM cards"
+        ],
+        "summary": "List SIM card lines",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Part of the ICCID or phone number"
+            },
+            "description": "Part of the ICCID or phone number"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "e.g. active"
+            },
+            "description": "e.g. active"
+          },
+          {
+            "name": "in_use",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`yes`: only SIMs a device reported; `no`: only SIMs no device reported",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "description": "`yes`: only SIMs a device reported; `no`: only SIMs no device reported"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "Page, from 1",
+              "example": 1
+            },
+            "description": "Page, from 1"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "Rows per page (default 50, max 1000)",
+              "example": 50
+            },
+            "description": "Rows per page (default 50, max 1000)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "successfull"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": ""
+                          },
+                          "iccid": {
+                            "type": "string",
+                            "description": "ICCID (simNumber)",
+                            "example": "89234010004813456273"
+                          },
+                          "phone": {
+                            "type": "string",
+                            "description": "Phone number (publicIdentifier), local form",
+                            "example": "09031260158"
+                          },
+                          "business_type": {
+                            "type": "string",
+                            "description": "",
+                            "example": "Postpaid",
+                            "nullable": true
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "",
+                            "example": "ONEWATTSOLAR LINE",
+                            "nullable": true
+                          },
+                          "billing_account": {
+                            "type": "string",
+                            "description": "",
+                            "example": "3439595081",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "",
+                            "example": "active",
+                            "nullable": true
+                          },
+                          "devices": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "IMEIs of the devices that reported this SIM's ICCID"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/AdminForbidden"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/admin/simcard/detail": {
+      "get": {
+        "tags": [
+          "Admin: SIM cards"
+        ],
+        "summary": "Get one SIM card line",
+        "parameters": [
+          {
+            "name": "iccid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "ICCID"
+            },
+            "description": "ICCID"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Phone number"
+            },
+            "description": "Phone number"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "successfull"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "description": ""
+                        },
+                        "iccid": {
+                          "type": "string",
+                          "description": "ICCID (simNumber)",
+                          "example": "89234010004813456273"
+                        },
+                        "phone": {
+                          "type": "string",
+                          "description": "Phone number (publicIdentifier), local form",
+                          "example": "09031260158"
+                        },
+                        "business_type": {
+                          "type": "string",
+                          "description": "",
+                          "example": "Postpaid",
+                          "nullable": true
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "",
+                          "example": "ONEWATTSOLAR LINE",
+                          "nullable": true
+                        },
+                        "billing_account": {
+                          "type": "string",
+                          "description": "",
+                          "example": "3439595081",
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "description": "",
+                          "example": "active",
+                          "nullable": true
+                        },
+                        "devices": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "IMEIs of the devices that reported this SIM's ICCID"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/AdminForbidden"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v2/admin/simcard/delete": {
+      "delete": {
+        "tags": [
+          "Admin: SIM cards"
+        ],
+        "summary": "Remove a SIM card line",
+        "description": "Devices keep the phone number already copied into their data.",
+        "parameters": [
+          {
+            "name": "iccid",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ICCID"
+            },
+            "description": "ICCID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "successfull"
+                    },
+                    "data": {}
                   }
                 }
               }

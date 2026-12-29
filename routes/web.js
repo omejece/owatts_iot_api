@@ -4,6 +4,7 @@ var AdminController = require('../controllers/Admin/AdminController');
 var MerchantController = require('../controllers/Admin/MerchantController');
 var Auth = require('../middleware/AuthMiddleWare');
 var DeviceListController = require('../controllers/Admin/DeviceListController');
+var SimcardController = require('../controllers/Admin/SimcardController');
 var BlockController = require('../controllers/Admin/BlockController');
 var ConsumptionController = require('../controllers/Admin/ConsumptionController');
 var DeviceAlarmController = require('../controllers/Admin/DeviceAlarmController');
@@ -49,6 +50,12 @@ router.delete('/device_list/delete',Auth.authenticate,DeviceListController.delet
 router.get('/device_list/read',Auth.authenticate,DeviceListController.read);
 router.get('/device_list/detail',Auth.authenticate,DeviceListController.detail);
 router.get('/device_list/search',Auth.authenticate,DeviceListController.search);
+
+// SIM card lines (phone number by ICCID), uploaded from the network's Excel line list
+router.post('/simcard/upload',Auth.authenticate,SimcardController.upload);
+router.get('/simcard/read',Auth.authenticate,SimcardController.read);
+router.get('/simcard/detail',Auth.authenticate,SimcardController.detail);
+router.delete('/simcard/delete',Auth.authenticate,SimcardController.delete);
 /* device list */
 
 

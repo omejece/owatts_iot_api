@@ -154,6 +154,31 @@ add(A + '/device_list/read', 'get', op('admin', DL, 'List the device list', { ok
 add(A + '/device_list/detail', 'get', op('admin', DL, 'Get one device-list entry', { params: [q('imei', imei(), true)], ok: ok(null, ref('DeviceListEntry')) }));
 add(A + '/device_list/search', 'get', op('admin', DL, 'Search the device list by IMEI', { params: [q('imei', imei({ description: 'Part of the IMEI' }), true)], ok: ok(null, list(ref('DeviceListEntry'))) }));
 
+// ---------- SIM card lines ----------
+const SIM = 'Admin: SIM cards';
+const simcardProps = {
+  id: int(''),
+  iccid: str('ICCID (simNumber)', { example: '89234010004813456273' }),
+  phone: str('Phone number (publicIdentifier), local form', { example: '09031260158' }),
+  business_type: str('', { example: 'Postpaid', nullable: true }),
+  name: str('', { example: 'ONEWATTSOLAR LINE', nullable: true }),
+  billing_account: str('', { example: '3439595081', nullable: true }),
+  status: str('', { example: 'active', nullable: true }),
+  devices: { type: 'array', items: { type: 'string' }, description: 'IMEIs of the devices that reported this SIM\'s ICCID' },
+};
+add(A + '/simcard/upload', 'post', op('admin', SIM, 'Upload the SIM line list (Excel)', {
+  description: 'Upload the network\'s line list as an `.xlsx` file (max 10 MB), in the form field `file`. The sheet is found by its header row, which must have `publicIdentifier` (phone number) and `simNumber` (ICCID); `businessType`, `name`, `billingAccount` and `status` are saved too when present.\n\n' +
+    'New ICCIDs are added and known ones updated; nothing is deleted. Phone numbers are saved in the local 11-digit form (`9031260158` → `09031260158`). Rows with a bad ICCID or phone number are skipped and listed in `skipped`.\n\n' +
+    'Unless `apply_to_devices` is `false`, each phone number is also copied into `data.simcard_phone` of the devices that reported that ICCID.',
+  body: { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary', description: '.xlsx file' }, apply_to_devices: { type: 'string', enum: ['true', 'false'], default: 'true' } } } } } },
+}));
+add(A + '/simcard/read', 'get', op('admin', SIM, 'List SIM card lines', {
+  params: [q('search', str('Part of the ICCID or phone number')), q('status', str('e.g. active')), q('in_use', str('`yes`: only SIMs a device reported; `no`: only SIMs no device reported', { enum: ['yes', 'no'] })), q('page', int('Page, from 1', { example: 1 })), q('limit', int('Rows per page (default 50, max 1000)', { example: 50 }))],
+  ok: ok(null, list({ type: 'object', properties: simcardProps })),
+}));
+add(A + '/simcard/detail', 'get', op('admin', SIM, 'Get one SIM card line', { params: [q('iccid', str('ICCID')), q('phone', str('Phone number'))], ok: ok(null, { type: 'object', properties: simcardProps }) }));
+add(A + '/simcard/delete', 'delete', op('admin', SIM, 'Remove a SIM card line', { description: 'Devices keep the phone number already copied into their data.', params: [q('iccid', str('ICCID'), true)] }));
+
 // ===== Admin: blocks =====
 const blockProps = {
   merchant: int('Id of the merchant that owns the block'),
